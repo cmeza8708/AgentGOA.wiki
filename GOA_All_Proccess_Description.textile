@@ -1,0 +1,178 @@
+1.	DESCRIPCIÓN GENERAL DE GOA
+GOA es una plataforma tecnológica contratada por Bancolombia para la trasmisión de archivos con sus aliados. Funciona como un servicio de mensajería privada donde cada trasmisión es como un mensajero que lleva archivos desde el banco hasta el aliado o que recolecta archivos del aliado para traerlos al banco. 
+De esta definición podemos entender que existen dos tipos de trasmisiones, las de envío (para enviar archivos desde el banco al aliado) y las de recolección (para recolectar archivos del aliado y traerlos al banco). Cada una de ellas las veremos con más detalle en los próximos capítulos.
+Nuestras trasmisiones GOA nos ayudan a traer y llevar archivos desde y hacia los aliados, pero tienen una limitante: no tienen la inteligencia o la lógica para entregar los archivos al destinatario adecuado, simplemente dejan todos los archivos en una sola carpeta del aliado o del banco, según sea el caso. 
+A las carpetas donde GOA entrega los archivos las llamamos Carpetas Centralizadas de envío o de recepción. Estas carpetas son desconocidas por los usuarios finales y no tienen acceso a ellas, pues no son necesarios ni de su interés.
+Debido a esta limitante, las trasmisiones son complementadas con Scripts. Estos Scripts son piezas de código desarrollados por el aliado y por el banco, y tienen como función mover los archivos que GOA deja en la carpeta centralizada a las carpetas de destino final.
+En cada aliado existen dos Scripts, un Script de Distribución de archivos y un Script de Recolección de archivos, mientras que en Bancolombia solo tenemos un Script de distribución por cada aliado.
+El Script de Recolección de archivos del aliado se encarga de recolectar los archivos que los usuarios del aliado quieren enviar al Banco. Para ello, recorre cada 10 minutos las carpetas de los usuarios del aliado recolectando los archivos que encuentre y  los coloca en la carpeta de Envío centralizado del aliado (Recordar que los usuarios del aliado no saben de la existencia de esta carpeta)
+El Script de Distribución de archivos del aliado: se encarga de colocar en las carpetas de los usuarios finales del aliado, los archivos que el banco envía. Para ello, se conecta a la Carpeta centralizada de recepción (donde llegan todos los archivos que el banco envía) y distribuye cada archivo a su carpeta correspondiente dentro del aliado. Para saber en que carpeta debe dejar cada archivo, el script se basa en el prefijo del nombre del archivo, pues se han definido un prefijo para cada proceso.
+2.	TIPOS DE TRASMISIONES
+En el contact center manejamos dos tipos de trasmisiones, las de Envío y las de Recolección. Con cada aliado tenemos dos trasmisiones, una de cada tipo.
+Trasmisiones de Envío: Las utilizamos para enviar información a nuestros aliados. El mensajero de Bancolombia (GOA) toma los archivos que están en una carpeta compartida del banco y los lleva hasta una única carpeta compartida del aliado (Recordar que esta carpeta es desconocida para los usuarios del aliado). 
+Trasmisión de Recolección: Las utilizamos cuando queremos traer información de nuestros aliados al Banco. El mensajero de Bancolombia (GOA) va al aliado a recolectar los archivos que están en una carpeta compartida del aliado y los trae hasta una carpeta compartida del banco. (Tener presente que GOA recolecta de una carpeta desconocida para los usuarios)
+NOTA IMPORTANTE: Se puede observar que, en ambos tipos de trasmisiones, el aliado NO entra a nuestras carpetas compartidas, es nuestro mensajero (GOA) quien entra a las carpetas del aliado a dejar o recolectar los archivos. Esto es muy importante, pues nuestras carpetas siempre están cerradas al acceso externo, evitando riesgos de propagación de malware o de acceso no autorizado a otros recursos de la red. 
+3.	ORGANIZACIÓN DE NUESTRAS TRASMISIONES
+Cada trasmisión de GOA tiene una carpeta de origen y una carpeta de destino. En nuestro caso, esas carpetas están organizadas de una manera sencilla y fácil de identificar. Creamos una carpeta compartida en la nube llamada \\nasmft.apps.bancolombia.corp\bft\gest_contact_center\  y dentro de ella hay una subcarpeta para cada aliado y a su vez, cada carpeta de cada aliado contiene dos subcarpetas, una llamada enviar y otra llamada recibir. El siguiente gráfico ilustra esta distribución. 
+En las carpetas Enviar, se deben colocar los archivos que deseamos enviar al aliado, y a las carpetas Recibir llegarán todos los archivos que GOA recolecte de nuestros aliados**.
+** Los archivos que GOA traiga del aliado, no los tomaremos de la carpeta Recibir, pues solo estarán ahí por unos cuantos minutos, ya que el Script Distribuidor del Banco se encargará de moverlo a la carpeta de destino real.
+4.	TRASMISIONES DE ENVIO – BANCOLOMBIA -> ALIADO BPO 
+Flujo de la información desde el usuario que envía en Banco, hasta el que recibe en el Aliado:
+* 	El usuario de Bancolombia entra a la carpeta compartida de origen, \\nasmft.apps.bancolombia.corp\bft\Gest_Contact_Center\, ingresa a la carpeta del aliado al cual desea enviar el archivo y pone el archivo dentro de la subcarpeta “enviar”. 
+* 	La trasmisión GOA se ejecuta en el horario indicado por la operación. 
+* 	GOA toma todos los archivos de la carpeta enviar, se conecta al servidor SFTP del aliado y deposita los archivos en la ruta centralizada de recepción del aliado.
+* 	El Script distribuidor del aliado mueve cada archivo a la carpeta de destino del proceso, según el prefijo del archivo.
+* NOTA: Para cada proceso se definió un Prefijo, que sirve para identificar los archivos de ese proceso, de esa manera, el script distribuidor sabe a que proceso pertenece y a que carpeta debe moverlo.
+* 	El usuario de destino entra a la carpeta de recepción del proceso y visualiza el archivo.
+Uso de nomenclaturas para identificar el usuario que recibe.
+Como se ha mencionado en los capítulos anteriores, GOA toma todos los archivos de la carpeta /enviar/ y los coloca en una única carpeta del aliado llamada Carpeta Centralizada de Recepción. De ahí, un Script distribuidor del aliado se encarga de llevarlo a la carpeta final del proceso en el aliado. Pero, si todos los archivos llegan a una misma carpeta, ¿cómo hace el Script para mover cada archivo a  la carpeta correcta de su proceso?
+Para eso, durante la implementación de las trasmisiones se identificaron los procesos en los cuales se requería enviar archivos al aliado y para cada proceso se definió una carpeta destino en el aliado y un prefijo para identificar los archivos que deben ir a esa carpeta. Veamos un ejemplo real: 
+•	Tenemos dos procesos, el de Gestión de usuarios y el de Gestión de la facturación.
+•	Para el proceso de Gestión de usuarios se definió que los archivos tendrían el prefijo USU_
+•	Para el proceso de Gestión de facturación el prefijo sería FACT_. 
+•	Al interior del aliado se crearon dos carpetas, una llamada Usuarios y otra llamada Facturación.
+•	Se parametrizó el Script distribuidor del aliado para mover a la carpeta Usuarios los archivos que tengan en el nombre el prefijo USU_ y para mover a la carpeta Facturación, los archivos con prefijo FACT_
+•	El equipo de Gestión de accesos del aliado les dio permiso a las carpetas a los usuarios responsables de los procesos y restringió el acceso al resto de usuarios.
+Permisos requeridos para enviar un archivo.
+El primer paso para iniciar una trasmisión de envío es entrar a la ruta de origen de las trasmisiones, es decir a la carpeta enviar que está dentro de esta ruta \\nasmft.apps.bancolombia.corp\bft\Gest_Contact_Center, sin embargo, esta ruta es de acceso restringido, ya que GOA permite sacar información confidencial del banco hacia un tercero y por tanto debemos garantizar que solo las personas autorizadas puedan hacerlo.
+Para tener autorización debes seguir los siguientes pasos:
+*.	Solicitar por medio de Esta Aplicación de power apps, el VoBo de la gerencia de servicios del contact center para compartir información con un BPO. El VoBo será enviado a tu correo electrónico.
+*.	Luego debes ingresar a Helix por medio de la URL https://bancolombia-dwp.onbmc.com/
+*.	En la lupa donde pregunta ¿Cómo puedo ayudarte? Buscar la palabra “Plataformas Directorio” para encontrar el servicio Gestión de usuarios en plataformas Directorio Activo. Una vez ubicado el servicio presiona el enlace Pedir Ahora. 
+Diligencia el formulario con los siguientes datos.
+•	Tipo de servicio: Modificación y/o asignación de servicios.
+•	Ambientes: Producción
+•	Plataforma: Directorio Activo
+•	Servicio: Grupos de Seguridad Windows
+•	Nombre del grupo: R_GEST_CONTACT_CENTER_CH
+•	Acción a realizar: Adición/Retiro de usuarios al grupo de seguridad
+•	Adición o retiro: Adición
+•	Usuarios a modificar: AQUÍ COLOCAS TU USUARIO
+•	Comentarios: Se requiere acceso a este grupo para tener acceso a la ruta de origen de una trasmisión de GOA
+ \\nasmft.apps.bancolombia.corp\bft\Gest_Contact_Center
+•	Seleccione la vicepresidencia: VICEPRESIDENCIA SERV PARA LOS CLIENTES
+•	Asesorado por Mateo: No
+*.	Adjuntar el correo de VoBo enviado por uno de los jefes de sección de la Gerencia de Servicios del Contact Center
+*.	¡Listo! El pedido debe ser aprobado por tu jefe directo.
+ 
+
+Pasos para acceder a la carpeta de envío y trasmitir un archivo.
+Una vez aplicado el pedido del punto anterior, accedes a la ruta de la siguiente manera:
+1.	Copia la ruta tal cual como la informamos:
+ \\nasmft.apps.bancolombia.corp\bft\Gest_Contact_Center
+2.	Presiona la tecla Windows + la tecla R, allí te abre una pantalla que dice ejecutar.
+3.	Pega allí la ruta y luego da clic en Aceptar.
+4.	Cuando te pida credenciales de acceso, debes colocar las credenciales de red Bancolombia
+5.	Una vez ingreses a esa ruta, encontrarás una carpeta para cada uno de nuestros aliados BPO. Abre la carpeta del proveedor al cual deseas enviar la información y coloca el archivo dentro de la subcarpeta enviar.
+6.	Listo, GOA se encargará de trasmitir el archivo. Recuerda que si la trasmisión tiene FileAgent se irá en los próximos 5 minutos, de lo contrario tendrás que esperar la hora de corte
+Pasos para enviar un archivo de un proceso nuevo en GOA.
+Si es un proceso que aún no tiene asociada una carpeta destino en Konecta ni una nomenclatura, debes seguir los siguientes pasos.
+1.	Solicitar el acompañamiento de un analista del Contact Center, mediante este formulario,  explicando tu necesidad y especificando que quieres utilizar GOA para trasmitir archivos hacia un aliado BPO. 
+2.	Una vez priorizada la iniciativa, te será asignado un analista de diseño de ese aliado, quien será el puente con las áreas internas.
+3.	Debes acordar con él, una nomenclatura para el proceso. Por ejemplo, si los archivos a trasmitir están asociados al proceso de Fidelización de clientes, podrían acordar el prefijo FIDE_ 
+4.	El analista de diseño del aliado BPO debe solicitar apoyo a su equipo de TI interno para realizar las siguientes actividades.
+a.	Crear una carpeta interna para el proceso. Siguiendo con el ejemplo, la carpeta se podría llamar /Fidelizacion/ y tener dentro una subcarpeta llamada /Recibidos/ 
+b.	Gestionar el acceso de los responsables del proceso a la nueva carpeta, para garantizar que solo ellos tendrán acceso a la misma. Para el resto de los usuarios el acceso debe estar restringido.
+c.	Parametrizar el Script distribuidor, para que recoja los archivos que GOA dejó en la Carpeta centralizada de recepción, con el prefijo acordado y los coloque en esta nueva carpeta.  Siguiendo con el ejemplo, el Script deberá mover los archivos que encuentre en la carpeta Centralizada de recepción con prefijo FIDE_ hacia la carpeta /Fidelizacion/Recibidos/ 
+5.	Debes registrar este nuevo proceso en el archivo que se encuentra en el teams de la gerencia. Te dejo el enlace AQUÍ
+6.	Debes solicitar permisos a la ruta de origen, es decir, la carpeta donde debes colocar los archivos que deseas trasmitir, siguiendo los pasos del capítulo  permisos requeridos para enviar un archivo.
+7.	Una vez que te hayan concedido los permisos, debes ingresar a la carpeta de envío siguiendo los pasos del capítulo: pasos para acceder a la carpeta de envío
+TRASMISIONES DE RECOLECCIÓN – ALIADO BPO -> BANCOLOMBIA 
+Como hemos explicado antes, las trasmisiones de recolección son aquellas que utilizaremos para traer información del aliado al Banco. 
+En este tipo de trasmisiones, cada proceso debe tener una carpeta al interior del aliado, donde los usuarios responsables de ese proceso colocarán los archivos que desean enviar al banco. Por ejemplo, para el proceso de Gestión de usuarios debería existir una carpeta que podría llamarse /usuarios/ y dentro de ella, una subcarpeta llamada /envio/
+De igual manera, en el banco debe existir una carpeta para recibir los archivos asociados a cada proceso.
+A continuación, explicaremos detalladamente el funcionamiento de estas trasmisiones abordando los siguientes capítulos:
+1.	Flujo de la información desde el usuario que envía en el aliado hasta el que recibe en banco.
+2.	Uso de nomenclaturas para identificar el usuario que recibe.
+3.	Pasos para configurar un nuevo proceso 
+Flujo de la información desde el usuario que envía en el aliado BPO, hasta el que recibe en el Banco:
+1.	El usuario del aliado BPO entra a la carpeta del proceso que gestiona y coloca el archivo que desea enviar.
+2.	El script recolector del aliado escanea todas las carpetas de envío de todos los procesos y mueve todos los archivos que encuentre hacia la carpeta centralizada de envío del aliado (Recordar que esta es una carpeta desconocida para los usuarios del BPO, pero sigue siendo una carpeta del aliado, en este punto GOA aun no ha actuado).
+3.	Al llegar la hora programada de ejecución de la trasmisión, GOA se conectará a la carpeta centralizada de envío del aliado y recolectará todos los archivos que estén en ella para traerlos al banco y colocarlos en la carpeta de destino. 
+Recordar que dentro de la ruta raíz \\nasmft.apps.bancolombia.corp\bft\gest_contact_center\ hay una carpeta para cada aliado y dentro de ellas una subcarpeta llamada recibir que es a donde llegarán los archivos recolectados de cada aliado.
+NOTA: Recordar que cada trasmisión de recolección tiene unos horarios específicos de ejecución. En el inventario de trasmisiones se detalla esta información.
+4.	Cada 10 minutos, el Script Distribuidor del Banco, escaneará la carpeta recibir de cada aliado y moverá los archivos que encuentre a la carpeta de destino de cada proceso, basándose en el prefijo de los archivos.  
+NOTA: Para cada proceso se definió un Prefijo y una carpeta de destino, el prefijo sirve para saber a qué carpeta debe mover los archivos que tengan ese prefijo en el nombre. Si un archivo NO tiene un prefijo definido, será movido 
+5.	¡Listo!, el usuario destinatario en Banco entra a la carpeta destino del proceso que gestiona y toma el archivo.
+
+Uso de nomenclaturas para identificar el usuario que recibe.
+Como se ha mencionado en los capítulos anteriores, GOA toma todos los archivos de la carpeta centralizada de envío del aliado y los coloca en una única carpeta del banco llamada Carpeta Centralizada de Recepción o \Aliado\Recibir\. De ahí, un Script distribuidor del banco se encargará de llevarlos a la carpeta final del proceso en el banco.
+Para eso, durante la implementación de las trasmisiones de recolección, se identificaron los procesos en los cuales se requería trasmitir archivos desde el aliado al banco y para cada uno de ellos se definió una carpeta de destino en banco y un prefijo para identificar los archivos que deben ir a esa carpeta. Veamos un ejemplo real: 
+•	Tenemos dos procesos, el de Gestión de usuarios y el de Gestión de la facturación.
+•	Para el proceso de Gestión de usuarios se definió que los archivos tendrían el prefijo USU_ y para el proceso de Gestión de facturación el prefijo sería FACT_. 
+•	Los responsables del proceso en el banco crearon dos carpetas compartidas, una llamada /usuarios/ y otra llamada /facturacion/ 
+NOTA: Estas carpetas pueden ser creadas en cualquier ruta compartida. Si son para un proceso del la Gerencia de servicios del contact center, las pueden crear dentro de la ruta \\sbmdedcl0\voperaci\uocanales\00-NUEVO PORTAL\3. GERENCIA SERVICIOS CANAL TELEFÓNICO\RecibidosGOA\ de lo contrario, el dueño del proceso debe gestionar su propia ruta compartida.
+•	Los usuarios destinatarios en el banco solicitaron permisos a las carpetas que crearon. 
+•	El responsable del Script distribuidor del banco, lo parametrizó para mover a la carpeta /Usuarios/ los archivos que tengan en el nombre el prefijo USU_ y para mover a la carpeta /Facturacion/, los archivos con prefijo FACT_
+Configuraciones necesarias para recibir un archivo de un proceso nuevo.
+Si es un proceso que aún no tiene asociada una carpeta origen en Konecta, una carpeta destino en banco ni una nomenclatura, debes seguir los siguientes pasos.
+1.	Crear o definir una carpeta de destino en Banco con un nombre acorde al proceso. Por ejemplo si los archivos están asociados a una auditoría, podrías crear una carpeta con nombre /Auditorias/ 
+NOTA: Estas carpetas pueden ser creadas en cualquier ruta compartida. Si son para un proceso de la Gerencia de servicios del contact center, las pueden crear dentro de la ruta \\sbmdedcl0\voperaci\uocanales\00-NUEVO PORTAL\3. GERENCIA SERVICIOS CANAL TELEFÓNICO\RecibidosGOA\ de lo contrario, el dueño del proceso debe gestionar su propia ruta compartida.
+2.	Montar una solicitud de implementación a través de este power apps explicando tu necesidad y especificando que quieres utilizar GOA para recibir archivos desde un aliado BPO.
+3.	Una vez priorizada la iniciativa, te será asignado un analista de diseño de ese aliado, quien será el puente con las áreas internas del BPO.
+4.	Acordar con el analista de diseño del aliado una nomenclatura para el proceso. Por ejemplo, si los archivos a trasmitir están asociados al proceso de Auditorías, podrían acordar el prefijo AUDI_ 
+5.	El analista de diseño del aliado BPO debe solicitar apoyo a su equipo de TI interno para realizar las siguientes actividades.
+a.	Crear una carpeta interna para el proceso. Siguiendo con el ejemplo, la carpeta se podría llamar /Auditorias/ y tener dentro una subcarpeta llamada /Enviar/ 
+b.	Gestionar el acceso de los responsables del proceso a la nueva carpeta, para garantizar que solo ellos tendrán acceso a la misma. Para el resto de los usuarios el acceso debe estar restringido.
+c.	Parametrizar el Script recolector del aliado, para que recoja los archivos de la carpeta de origen (según el ejemplo /Auditorias/Enviar/) y los coloque en la Carpeta Centralizada de Envío del aliado.
+6.	Debes registrar este nuevo proceso en el archivo que se encuentra en el teams de la gerencia. Te dejo el enlace AQUÍ
+7.	Por medio de un correo, debes pedir a Juan Jose Isaza, que parametrice el Script Distribuidor del banco para que mueva nuevos archivos según los siguientes parámetros: 
+Ruta Origen: \\nasmft.apps.bancolombia.corp\bft\gest_contact_center\ALIADO\recibir\ 
+NOTA: reemplazar aliado, por el nombre del aliado del cual se recibirán los archivos.
+Ruta Destino: AQUÍ COLOCAS EL PREFIJO QUE DEFINISTE EN EL PASO  1
+Prefijo: AQUÍ COLOCAS EL PREFIJO QUE ACORDASTE EN EL PASO  4._
+
+Un ejemplo del mensaje para Stiven sería:
+Hola JuanJo,
+Por favor nos ayudas parametrizando el Script de GOA de aliado emergia para que mueva nuevos archivos asociados al proceso de Auditoría,  según estos parámetros:
+Ruta Origen: \\nasmft.apps.bancolombia.corp\bft\gest_contact_center\Emergia\recibir\ 
+Ruta Destino:  \\sbmdedcl0\voperaci\uocanales\00-NUEVO PORTAL\3. GERENCIA SERVICIOS CANAL TELEFÓNICO\RecibidosGOA\Auditorias\  
+Prefijo: AUDI_
+
+8.	¡Listo! Una vez parametrizado el script, puedes comenzar a recibir los archivos  que el aliado te envíe, accediendo a la carpeta definida en el paso 1.
+. INCIDENTES ASOCIADOS A LAS TRASMISIONES DE GOA
+Como se ha visto a lo largo de este documento, las trasmisiones de GOA del contact center no son un proceso que dependa únicamente de una herramienta del banco, sino que también involucra componentes y permisos del aliado, por ejemplo, los scripts distribuidores y recolectores. En ese sentido, el aliado debe participar en el proceso de diagnóstico de los incidentes y solo escalar el incidente a Bancolombia, cuando haya hecho los descartes necesarios para asegurar que sus componentes y permisos están operando correctamente.
+Con las trasmisiones solo se presentan dos escenarios de incidentes:
+1.	El empleado bancolombia coloca un archivo en la carpeta de envío en banco, pero el usuario final del aliado indica que no lo recibe.
+2.	El usuario del aliado coloca un archivo en su carpeta de envío, pero el empleado banco no lo recibe.
+A continuación, se describen los pasos a seguir en cada escenario:
+Escenario 1: El empleado bancolombia coloca un archivo en la carpeta de envío en banco, pero el usuario final del aliado indica que no lo recibe.
+1.	El aliado debe radicar un incidente interno, para que sus áreas de TI validen si el archivo que Bancolombia envió se encuentra en la Carpetac Centralizada de Recepción.
+2.	En caso de que el archivo se encuentre en esa carpeta, el equipo de TI del aliado debe brindar la solución, pues ya GOA trasmitió el archivo desde el Banco hasta el aliado y es el Script distribuidor del aliado el que no ha realizado la tarea de moverlo hasta la carpeta del usuario final.
+3.	En caso de que el archivo NO se encuentre en la carpeta, quiere decir que GOA no lo trasmitió y por tanto es el empleado Bancolombia quien debe radicar un incidente, siguiendo estas instrucciones para la radicación de incidentes relacionados con trasmisiones de envío GOA.
+NOTA: El equipo de TI del aliado debe proporcionar las imágenes donde se pueda constatar que el archivo no se encuentra en la Carpeta Centralizada de Recepción pues esto es necesario para radicar el incidente en Banco.
+
+Escenario 1: El usuario del aliado coloca un archivo en su carpeta de envío, pero el empleado banco no lo recibe.
+1.	El aliado debe radicar un incidente interno, para que su área de TI valide si el archivo que quiere enviar fue movido por el Script Recolector hasta la carpeta centralizada de envío del aliado. 
+2.	En caso de que el archivo NO haya sido movido, el equipo de TI del aliado debe brindar la solución, pues el Script recolector del aliado no ha movido el archivo hasta la carpeta centralizada de envío para que stering pueda tomarlo.
+3.	En caso de que el archivo SI haya sido movido, es decir, esté en la carpeta centralizada de envío del aliado, entonces es el empleado Bancolombia quien debe radicar un incidente siguiendo estas instrucciones para la radicación de incidentes relacionados con trasmisiones de recolección GOA.
+NOTA: El equipo de TI del aliado debe suministrar las imágenes donde se observe que el archivo está en la carpeta centralizada de envío (origen).
+Instrucciones para la radicación de incidentes relacionados con trasmisiones de envío GOA
+1.	IMPORTANTE: Ir al inventario de trasmisiones y copiar el identificador de la trasmisión que está fallando. Lo vas a Necesitar.
+2.	Ingresar a la plataforma de Helix Bancolombia
+3.	Hacer clic en Mateo a un clic Bancolombia
+  
+4.	 Hacer clic en Pedir Ahora 
+  
+5.	En tipo de incidente seleccionar Mateo – Tecnología asesoría y fallas
+6.	El incidente afecta: A ti.
+7.	Teléfono de contacto: Ingresar tu celular o extensión
+8.	En cual aplicativo se presenta la afectación: Trasmisión de GOA
+9.	Descripción: Solicitamos apoyo con una trasmisión de GOA que no está funcionando, dejamos el archivo en la ruta de origen en banco, pero vemos que NO llega a la ruta de destino en el aliado. El identificador de la trasmisión es: (AQUÍ PEGAS EL IDENTIFICADOR QUE COPIASTE EN EL PASO 1). 
+10.	Adjuntamos una imagen donde se observe que colocaste el archivo en carpeta de origen “enviar”
+11.	Adjuntamos la imagen que debe compartir el equipo del aliado, donde se observe que el archivo NO está en la carpeta centralizada de recepción.
+Instrucciones para la radicación de incidentes relacionados con trasmisiones de recolección GOA.
+1.	IMPORTANTE: Ir al inventario de trasmisiones y copiar el identificador de la trasmisión que está fallando. Lo vas a Necesitar.
+2.	Ingresar a la plataforma de Helix Bancolombia
+3.	Hacer clic en Mateo a un clic Bancolombia
+  
+4.	 Hacer clic en Pedir Ahora 
+  
+5.	En tipo de incidente seleccionar Mateo – Tecnología asesoría y fallas
+6.	El incidente afecta: A ti.
+7.	Teléfono de contacto: Ingresar tu celular o extensión
+8.	En cual aplicativo se presenta la afectación: Trasmisión de GOA
+9.	Descripción: Solicitamos apoyo con una trasmisión de recolección de GOA que no está funcionando, el archivo está en la carpeta de origen del aliado, pero vemos que NO llega a la ruta de destino en Banco. El identificador de la trasmisión es: (AQUÍ PEGAS EL IDENTIFICADOR QUE COPIASTE EN EL PASO 1). 
+10.	Adjuntamos la imagen que debe compartir el equipo del aliado, donde se observe que el archivo está en la carpeta centralizada de envío, disponible para que GOA lo recoja.
+
+
